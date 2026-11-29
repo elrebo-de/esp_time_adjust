@@ -32,15 +32,19 @@ static void timeTask(void *pc){
     TimeAdjust* timeAdjust = &TimeAdjust::getInstance();
 
     // wait until time is synchronized
+    ESP_LOGI(tag, "timeTask: waiting for time to be synchronized ...");
     while(!timeAdjust->isSynchronized()) {
         timeAdjust->obtainTime();
     };
 
+    ESP_LOGI(tag, "timeTask: time is synchronized");
     // Print calendar every sync interval
     while (1)
     {
+        int syncIntervalMs = timeAdjust->getSyncIntervalMs();
+        ESP_LOGI(tag, "timeTask: printCalender every %i ms", syncIntervalMs);
         timeAdjust->printCalendar();
-        vTaskDelay(pdMS_TO_TICKS(timeAdjust->getSyncIntervalMs()));
+        vTaskDelay(pdMS_TO_TICKS(syncIntervalMs));
     }
 }
 
@@ -67,15 +71,15 @@ extern "C" void app_main(void)
     xTaskCreate(timeTask, "timeTask", 4096, NULL, 5, NULL);
 
     vTaskDelay(pdMS_TO_TICKS(60000)); // delay 60 seconds
-    ESP_LOGI(tag, "AdjustTime 13:01");
+    ESP_LOGI(tag, "AdjustTime 13:01 UTC (at a summer date)");
     std::string currentTime = timeAdjust->adjustTime(std::string("17.10.26"), std::string("13:01:00"));
 
     vTaskDelay(pdMS_TO_TICKS(20000)); // delay 20 seconds
-    ESP_LOGI(tag, "AdjustTime 15:01");
-    currentTime = timeAdjust->adjustTime(std::string("17.10.26"), std::string("15:01:00"));
+    ESP_LOGI(tag, "AdjustTime 15:01 UTC (at a winter date)");
+    currentTime = timeAdjust->adjustTime(std::string("29.11.26"), std::string("15:01:00"));
 
     vTaskDelay(pdMS_TO_TICKS(20000)); // delay 20 seconds
-    ESP_LOGI(tag, "SetTimezone UTC");
+    ESP_LOGI(tag, "SetTimezone UTC (at the same date and time)");
     timeAdjust->setTimezone(std::string("UTC"));
 
     vTaskDelay(pdMS_TO_TICKS(20000)); // delay 20 seconds
@@ -106,6 +110,21 @@ In addition there is a method `printCalendar()` to report the current system tim
 * Usage of method `setTimezone()` changes the environment variable `TZ`.
 
 ```C++
+/*
+ * time_adjust.hpp
+ *
+ *      Author: christophoberle
+ *
+ * this work is licenced under the Apache-2.0 licence
+ */
+
+#ifndef TIME_ADJUST_HPP_
+#define TIME_ADJUST_HPP_
+
+#include <string>
+#include <time.h>
+#include <sys/time.h>
+
 /* class TimeAdjust
    Class to synchronize time with a provided UTC date and time
 
@@ -147,6 +166,8 @@ class TimeAdjust
         TimeAdjust(TimeAdjust const&) = delete;
         void operator=(TimeAdjust const&) = delete;
 };
+
+#endif /* TIME_ADJUST_HPP_ */
 ```
 
 Because the method `adjustTime()` resets the environment variable `TZ` temporarily, it is protected by a global mutex semaphore `tz_mutex`. The same mutex protects method `setTimezone()`.
