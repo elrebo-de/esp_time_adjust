@@ -52,7 +52,7 @@ bool TimeAdjust::isSynchronized()
 // Function to adjust time to a given UTC date and time
 std::string TimeAdjust::adjustTime(std::string date, std::string time)
 {
-    ESP_LOGI(tag.c_str(), "Adjust Time: %s %s UTC", date.c_str(), time.c_str());
+    ESP_LOGD(tag.c_str(), "Adjust Time: %s %s UTC", date.c_str(), time.c_str());
 
     if(date.length() < 8 || time.length() < 8) {
         return std::string("");
@@ -105,13 +105,15 @@ std::string TimeAdjust::adjustTime(std::string date, std::string time)
     char buf[64];
     strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M:%S %Z", &local_tm);
 
+    ESP_LOGI(tag.c_str(), "adjustTime: Local time: %s", buf);
+
     return std::string(buf);
 }
 
 // Function to obtain and print time
 void TimeAdjust::obtainTime(void)
 {
-    ESP_LOGI(tag.c_str(), "Obtain Time:");
+    ESP_LOGD(tag.c_str(), "obtainTime:");
 
     // Wait for time to be set
     time_t now = 0;
@@ -134,7 +136,7 @@ void TimeAdjust::obtainTime(void)
 
     while (timeinfo.tm_year < (2025 - 1900) && ++retry < retry_count)
     {
-        ESP_LOGI(tag.c_str(), "  ObtainTime: Waiting for system time to be set... (%d/%d)", retry, retry_count);
+        ESP_LOGD(tag.c_str(), "  obtainTime: Waiting for system time to be set... (%d/%d)", retry, retry_count);
         vTaskDelay(2000 / portTICK_PERIOD_MS);
         time(&now);
         localtime_r(&now, &timeinfo);
@@ -142,18 +144,18 @@ void TimeAdjust::obtainTime(void)
 
     if (retry == retry_count)
     {
-        ESP_LOGE(tag.c_str(), "  Obtain Time: Failed to obtain time.");
+        ESP_LOGW(tag.c_str(), "  obtainTime: Failed to obtain time.");
         return;
     }
 
-    ESP_LOGI(tag.c_str(), "  Obtain Time: Time synchronized.");
+    ESP_LOGD(tag.c_str(), "  obtainTime: Time synchronized.");
     this->timeSynchronized = true;
 }
 
 // Function to set timezone
 void TimeAdjust::setTimezone(std::string timezone)
 {
-    ESP_LOGI(tag.c_str(), "Set Timezone: %s", timezone.c_str());
+    ESP_LOGI(tag.c_str(), "setTimezone: %s", timezone.c_str());
 
     // initialize Mutex lazily at first call
     if (tz_mutex == NULL) {
@@ -181,7 +183,7 @@ void TimeAdjust::printCalendar()
     localtime_r(&now, &timeinfo);
 
     strftime(buffer, sizeof(buffer), "Date: %Y-%m-%d, Time: %H:%M:%S %Z", &timeinfo);
-    ESP_LOGI(tag.c_str(), "Print Calendar:");
+    ESP_LOGI(tag.c_str(), "printCalendar:");
     ESP_LOGI(tag.c_str(), "  %s", buffer);
     ESP_LOGI(tag.c_str(), "  Weekday: %d (0=Sunday, 6=Saturday)", timeinfo.tm_wday);
     ESP_LOGI(tag.c_str(), "  Day of the year: %d", timeinfo.tm_yday + 1);
